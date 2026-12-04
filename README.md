@@ -6,7 +6,7 @@
 
 ## 下载与运行
 
-1. [下载燕云十六声采集助手.exe](./燕云十六声采集助手.exe?raw=true)。如果页面显示文件预览，点击 **Download raw file** 下载。只需这一个 EXE。
+1. [下载最新版 Windows x64 单文件 EXE](https://github.com/GZXun/yysls-collection/releases/latest/download/yysls-collection.exe)。也可以到 [Releases](https://github.com/GZXun/yysls-collection/releases) 查看更新说明和历史版本。
 2. **需要管理员身份运行。** 右键下载的 EXE，选择 **以管理员身份运行**，在 Windows 提示中确认。
 3. 在游戏中绑定采集键。打开助手，在「采集物名称」填入游戏播报里的完整名称，点击「采集按键」框，再按一下对应的键。例如，主键盘数字 1 或鼠标侧键。
 4. 在「统计物品 1」和「统计物品 2」填写要累计的名称，空栏可以留着。设置采集间隔后点击「开始采集」，切回游戏窗口。点击「停止」可结束任务。
@@ -15,7 +15,7 @@
 
 ## 版本与源码
 
-本次发布为 Windows x64 指定物品统计版。下载文件的 SHA-256 为 `FF7E5668763A21BDFE40DFA6355783DE27F32E5C0F63B00A328CD64AD192C566`。
+每个版本的 Release 页面均提供对应的 EXE 和源码，可在该版本的发布说明中核对 EXE 的 SHA-256。
 
 对应 C# 源码在 `src`，图像模板在 `image`。开发者在 Windows 上安装 .NET Framework 4.x 和 Windows SDK 10.0.26100.0 后，可在 PowerShell 中运行 `.\build.ps1`，编译结果在 `bin` 目录。
 
