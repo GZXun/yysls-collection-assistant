@@ -11,7 +11,7 @@ Windows版燕云十六声定点采集工具。原项目作者 **mxyooR** 退游�
 
 ## 使用方法
 
-1. 下载 Windows x64 单文件程序。[下载最新版 EXE](https://github.com/GZXun/yysls-collection/releases/latest/download/yysls-collection.exe) · [查看历史版本](https://github.com/GZXun/yysls-collection/releases)
+1. 下载 Windows x64 单文件程序。请前往release界面下载最新版本· [查看历史版本](https://github.com/GZXun/yysls-collection/releases)
 2. **右键点击 EXE，选择「以管理员身份运行」**，然后在 Windows 提示中确认。
 3. 在游戏里到达采集点，确认手动按键可以采集。回到助手，在「采集物名称」填入游戏获取播报中的完整名称。点击「采集按键」框，再按一下游戏里绑定的键，例如主键盘数字 1 或鼠标侧键。
 4. 如果只想统计苍耳，在「统计物品 1」填 `苍耳`，「统计物品 2」留空。「采集间隔」单位是秒，数量和时长上限填 0 表示不限。
