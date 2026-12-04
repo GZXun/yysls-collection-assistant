@@ -1,4 +1,6 @@
-# 燕云拾物
+# yysls-collection · 燕云十六声采集助手
+
+**原项目作者：mxyooR。** 本仓库由 GZXun 发布，是在原版定点采集助手基础上开发的 Windows C# 版本。[原作者主页](https://github.com/mxyooR) · [原项目 yysls_collection_helper](https://github.com/mxyooR/yysls_collection_helper)
 
 用于 Windows 的《燕云十六声》定点采集助手。到达采集位置后，助手按设定的按键采集，并从左侧获取播报确认结果。
 
@@ -19,4 +21,10 @@
 
 ## 来源与许可
 
-本项目基于 mxyooR 的采集助手继续开发，沿用原项目的五张图像模板。本版改用 C#、Windows OCR 和单文件界面，加入按键绑定、指定物品统计和失败后重试。[原项目](https://github.com/mxyooR/yysls_collection_helper) · [GPLv3 许可证](./LICENSE)
+| 部分 | 与原项目的关系 |
+| --- | --- |
+| 工作流程 | 沿用定点采集、前台窗口检查、采集间隔、两项物品统计和可选自动服药等设计。 |
+| 程序代码 | 原版由 7 个 Python 文件实现，使用 Flet 和 EasyOCR。本发布版由 7 个 C# 源文件实现，使用 Windows Forms 和 Windows OCR。采集时发送用户绑定的按键，再跟踪左侧滚动播报的物品和数量；识别超时后 10 秒重试。 |
+| 图像模板 | `image/` 中的 5 张 PNG 全部来自原项目，包括 2 张药品模板和 3 张背包工具模板。逐文件核对后，5 张的 SHA-256 均与原版一致。 |
+
+本仓库保留原项目的 [GPLv3 许可证全文](./LICENSE)。
