@@ -1,6 +1,6 @@
 # yysls-collection · 燕云十六声采集助手
 
-**原项目作者：mxyooR。** 本仓库由 GZXun 发布，是在原版定点采集助手基础上开发的 Windows C# 版本。[原作者主页](https://github.com/mxyooR) · [原项目 yysls_collection_helper](https://github.com/mxyooR/yysls_collection_helper)
+**原项目作者：mxyooR。** 本仓库由 GZXun 发布，由于原作者退游停止更新并且原项目已失效所以该版本助手是在原版定点采集助手基础上开发的 Windows C# 版本。[原作者主页](https://github.com/mxyooR) · [原项目 yysls_collection_helper](https://github.com/mxyooR/yysls_collection_helper)
 
 用于 Windows 的《燕云十六声》定点采集助手。到达采集位置后，助手按设定的按键采集，并从左侧获取播报确认结果。
 
