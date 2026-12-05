@@ -42,3 +42,5 @@
 在适用法律允许的最大范围内，程序的开发者不对因使用或无法使用本程序而导致的任何损害承担责任，包括但不限于利润损失、数据丢失或业务中断等。
 
 通过下载、安装或使用本程序，用户即表示已阅读、理解并同意本免责声明的所有条款。如果用户不同意本免责声明中的任何条款，请不要使用本程序。
+
+[![累计下载](https://img.shields.io/github/downloads/GZXun/yysls-collection/total?label=累计下载&color=2ea44f)](https://github.com/GZXun/yysls-collection/releases)
