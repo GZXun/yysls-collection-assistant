@@ -1,7 +1,8 @@
 # yysls-collection-assistant · 燕云十六声采集助手
 
 **Windows版燕云十六声定点采集工具。**
-[![累计下载](https://img.shields.io/github/downloads/GZXun/yysls-collection/total?label=累计下载&color=2ea44f)](https://github.com/GZXun/yysls-collection/releases)
+
+# [![累计下载](https://img.shields.io/github/downloads/GZXun/yysls-collection/total?label=累计下载&color=2ea44f)](https://github.com/GZXun/yysls-collection/releases)
 
 ## 功能
 
