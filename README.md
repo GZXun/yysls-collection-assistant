@@ -18,6 +18,11 @@ Windows版燕云十六声定点采集工具。原项目作者 **mxyooR** 退游�
 5. 在游戏里到达采集点。点击「开始采集」，切回游戏窗口。需要结束时，回到助手点击「停止」。
 
 
+## 贡献与反馈
+
+- 本项目部分灵感借鉴于[**mxyooR**的采集辅助](https://github.com/mxyooR/yysls_collection_helper)（该作者已退游且项目停止维护）
+- 有任何建议或问题，欢迎在 [Issues](https://github.com/GZXun/yysls-collection-assistant/issues) 提出
+
 ## 注意事项
 
 - 运行时请保持游戏窗口在前台，并让左侧获取播报完整可见。切出游戏后，助手会暂停操作。
