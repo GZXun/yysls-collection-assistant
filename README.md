@@ -11,7 +11,7 @@ Windows版燕云十六声定点采集工具。原项目作者 **mxyooR** 退游�
 
 ## 使用方法
 
-1. 下载 Windows x64 单文件程序。请前往release界面下载最新版本· [查看历史版本](https://github.com/GZXun/yysls-collection/releases)
+1. 下载 Windows x64 单文件程序。请前往release界面下载最新版本· [查看历史版本](https://github.com/GZXun/yysls-collection-assistant/releases)
 2. **右键点击 EXE，选择「以管理员身份运行」**，然后在 Windows 提示中确认。
 3. 在助手中绑定采集按键，如有采集马可绑定自定义采集按键，如没有可直接绑定F键。
 4. 在助手中填写采集物名称（方便统计采集数量），采集间隔、数量上限、时长上限等可按需配置（0即为无限）。
