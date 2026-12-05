@@ -1,6 +1,6 @@
 # yysls-collection-assistant · 燕云十六声采集助手
 
-Windows版燕云十六声定点采集工具。原项目作者 **mxyooR** 退游并停止更新后，我在原版基础上开发了这个 C# 版本，沿用了原项目的五张背包与药品识别模板。[原项目](https://github.com/mxyooR/yysls_collection_helper)
+**Windows版燕云十六声定点采集工具。**
 
 ## 功能
 
