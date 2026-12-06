@@ -128,29 +128,15 @@ internal static class Game
     {
         return new Rectangle(left.X,left.Y+left.Height/3,Math.Max(1,left.Width*3/5),Math.Max(1,left.Height/2));
     }
-    internal static async Task<List<PickupLine>> LeftReport(IntPtr hwnd,OcrEngine engine,PickupReader reader,CancellationToken token)
+    internal static async Task<List<PickupLine>> LeftReport(IntPtr hwnd,OcrEngine engine,PickupReader reader,CancellationToken token,bool baseline=false)
     {
         using(var bmp=Capture(ReportArea(Area(hwnd,true)))) {
-            var result=await Read(engine,bmp,token);
+            var result=await reader.ReadReport(engine,bmp,token,baseline);
             Guard(hwnd);
-            return reader.Frame(result,bmp);
+            return result;
         }
     }
     internal static string Compact(string s) { return String.Concat((s??"").Where(c=>!Char.IsWhiteSpace(c))); }
-    static void Send(IntPtr hwnd,Input a,Input b)
-    {
-        Guard(hwnd);
-        if (SendInput(2,new[]{a,b},Marshal.SizeOf(typeof(Input)))!=2)
-            throw new InvalidOperationException("Windows 未能发送输入。请确认游戏与助手的运行权限相同。");
-    }
-    internal static void Key(IntPtr hwnd,char c)
-    {
-        ushort scan=(ushort)MapVirtualKey(Char.ToUpperInvariant(c),0);
-        var down=new Input {type=1};
-        down.data.key.scan=scan; down.data.key.flags=8;
-        var up=down; up.data.key.flags|=2;
-        Send(hwnd,down,up);
-    }
     static Input BoundInput(Binding binding,bool release)
     {
         var input=new Input();
@@ -191,12 +177,12 @@ internal static class Game
             token.ThrowIfCancellationRequested();
         },token);
     }
-    internal static void Click(IntPtr hwnd,Point p)
+    internal static async Task Click(IntPtr hwnd,Point p,CancellationToken token)
     {
         Guard(hwnd);
         if(!SetCursorPos(p.X,p.Y)) throw new InvalidOperationException("无法移动鼠标。");
-        var down=new Input(); down.data.mouse.flags=2;
-        var up=down; up.data.mouse.flags=4; Send(hwnd,down,up);
+        await Task.Delay(70,token);
+        await Tap(hwnd,Binding.Pointer(System.Windows.Forms.MouseButtons.Left),token);
     }
 }
 internal sealed class FocusChanged : Exception {}

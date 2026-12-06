@@ -2,6 +2,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Text;
 using System.Text.RegularExpressions;
 using Windows.Media.Ocr;
@@ -9,11 +13,14 @@ using Windows.Media.Ocr;
 internal sealed class PickupReader
 {
     readonly string[] known;
+    readonly string target;
+    readonly Stopwatch fallbackClock=Stopwatch.StartNew();
     const string Marker=@"[xX×✕＊*+]";
     static readonly Regex Prefix=new Regex(@"^(?:获得(?:了|物品|道具)?|获取(?:物品|道具)?|拾取|采集成功)[:：]?");
     static readonly Regex Count=new Regex(@"^(?:(?:"+Marker+@")([0-9]+)(?:个|份)?|([0-9]+)(?:个|份)?)$");
     static readonly Regex LeadingCount=new Regex(@"^"+Marker+@"([0-9]+)(.+)$");
     internal PickupReader(params string[] names) {
+        target=Normalize(names.FirstOrDefault());
         known=names.Select(Normalize).Where(n=>n.Length>0).Distinct().OrderByDescending(n=>n.Length).ToArray();
     }
     internal static string Normalize(string s) {return Game.Compact((s??"").Normalize(NormalizationForm.FormKC));}
@@ -47,11 +54,12 @@ internal sealed class PickupReader
         }
         return result;
     }
-    internal List<PickupLine> Frame(OcrResult result,Bitmap bitmap)
+    internal List<PickupLine> Frame(OcrResult result,Bitmap bitmap,int scale=1)
     {
         var rows=result.Lines.Where(l=>l.Words.Count>0).Select(l=>new {
-            Text=Normalize(l.Text), Left=l.Words.Min(w=>w.BoundingRect.Left),Right=l.Words.Max(w=>w.BoundingRect.Right),
-            Top=l.Words.Min(w=>w.BoundingRect.Top), Bottom=l.Words.Max(w=>w.BoundingRect.Bottom)
+            Text=Normalize(l.Text), Left=l.Words.Min(w=>w.BoundingRect.Left)/scale,Right=l.Words.Max(w=>w.BoundingRect.Right)/scale,
+            Top=l.Words.Min(w=>w.BoundingRect.Top)/scale, Bottom=l.Words.Max(w=>w.BoundingRect.Bottom)/scale,
+            Words=l.Words
         }).ToArray();
         var found=new List<PickupLine>();
         foreach(var row in rows) {
@@ -67,12 +75,43 @@ internal sealed class PickupReader
             }
             var parsed=Parse(new[]{name}).FirstOrDefault();
             if(parsed.Key==null && !known.Contains(row.Text)) continue;
+            // Keep the name as the anchor even when OCR joins the left-hand quantity to it.
+            int left=(int)row.Left;
+            if(parsed.Key!=null && LeadingCount.IsMatch(name)) {
+                string tail="";
+                for(int i=row.Words.Count-1;i>=0 && tail.Length<parsed.Key.Length;i--) {
+                    tail=Normalize(row.Words[i].Text)+tail;
+                    if(tail==parsed.Key) left=(int)(row.Words[i].BoundingRect.Left/scale);
+                }
+            }
             found.Add(new PickupLine {
                 Name=parsed.Key??row.Text, Quantity=parsed.Key==null?0:parsed.Value[0],
-                X=(int)row.Left,Y=(int)Math.Round((row.Top+row.Bottom)/2),Height=(int)Math.Ceiling(row.Bottom-row.Top)
+                X=left,Y=(int)Math.Round((row.Top+row.Bottom)/2),Height=(int)Math.Ceiling(row.Bottom-row.Top)
             });
         }
         return found.OrderBy(r=>r.Y).ToList();
+    }
+    internal async Task<List<PickupLine>> ReadReport(OcrEngine engine,Bitmap image,CancellationToken token,bool baseline)
+    {
+        var original=Frame(await Game.Read(engine,image,token),image);
+        if(original.Any(r=>r.Name==target && r.Quantity>0) ||
+           (!baseline && fallbackClock.ElapsedMilliseconds<180)) return original;
+        int scale=(int)Math.Min(2,OcrEngine.MaxImageDimension/Math.Max(image.Width,image.Height));
+        if(scale<2) return original;
+        using(var enlarged=new Bitmap(image.Width*scale,image.Height*scale)) {
+            using(var g=Graphics.FromImage(enlarged)) {
+                g.InterpolationMode=InterpolationMode.HighQualityBicubic;
+                g.DrawImage(image,new Rectangle(Point.Empty,enlarged.Size));
+            }
+            var reread=Frame(await Game.Read(engine,enlarged,token),image,scale);
+            foreach(var line in reread.Where(r=>r.Name==target)) {
+                var same=original.FirstOrDefault(r=>r.Name==line.Name && Math.Abs(r.Y-line.Y)<Math.Max(r.Height,line.Height)*.75);
+                if(same==null) original.Add(line);
+                else if(same.Quantity==0) same.Quantity=line.Quantity;
+            }
+        }
+        fallbackClock.Restart();
+        return original.OrderBy(r=>r.Y).ToList();
     }
 }
 

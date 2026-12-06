@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -11,13 +12,24 @@ using Windows.Media.Ocr;
 internal sealed class App : Form
 {
     const int RetryDelaySeconds=10;
+    const int HotkeyMessage=0x0312;
+    const uint NoRepeat=0x4000;
+    [DllImport("user32.dll")]
+    static extern bool RegisterHotKey(IntPtr window,int id,uint modifiers,uint key);
+    [DllImport("user32.dll")]
+    static extern bool UnregisterHotKey(IntPtr window,int id);
+    bool startKeyRegistered,stopKeyRegistered;
     readonly TableLayoutPanel layout=new TableLayoutPanel { Dock=DockStyle.Top, AutoSize=true, ColumnCount=2, Padding=new Padding(12) };
     readonly ComboBox preset=new ComboBox {Width=200};
     readonly TextBox target=new TextBox(), first=new TextBox(), second=new TextBox();
     readonly BindingBox key=new BindingBox();
     readonly NumericUpDown interval=Number(1), timeout=Number(1), minutes=Number(0), limit1=Number(0), limit2=Number(0);
-    readonly CheckBox meds=new CheckBox {Text="自动服药（测试）",AutoSize=true};
-    readonly ComboBox drug=new ComboBox {DropDownStyle=ComboBoxStyle.DropDownList,Width=120};
+    readonly CheckBox meds=new CheckBox {Text="自动食用",AutoSize=true};
+    readonly ComboBox food=new ComboBox {AccessibleName="食物",DropDownStyle=ComboBoxStyle.DropDownList,Width=130};
+    delegate Task CheckFood(IntPtr hwnd,CancellationToken token,Action<string> log,double? secondsUntilCollect);
+    static readonly Dictionary<string,Func<CheckFood>> foods=new Dictionary<string,Func<CheckFood>> {
+        {Options.DefaultFood,()=>new NoodleMeal().Check}
+    };
     readonly Label status=new Label {AutoSize=true,Text="尚未启动"};
     readonly TextBox log=new TextBox {Multiline=true,ReadOnly=true,Height=110,ScrollBars=ScrollBars.Vertical,Dock=DockStyle.Fill};
     readonly Button start=new Button {Text="开始采集",AutoSize=true}, stop=new Button {Text="停止",Enabled=false,AutoSize=true};
@@ -60,8 +72,9 @@ internal sealed class App : Form
         Field("统计物品 1 / 数量上限",Row(first,limit1)); Field("统计物品 2 / 数量上限",Row(second,limit2));
         Field("时长上限（分钟）",minutes);
         Field("",new Label {AutoSize=true,Text="只统计上方填写的物品。数量和时长上限填 0 表示不限。"});
-        drug.Items.AddRange(new object[]{"螺蛳肉","酱炒田螺"});drug.SelectedIndex=0;
-        Field("背包",Row(meds,drug));
+        food.Items.AddRange(foods.Keys.ToArray());
+        Field("背包",Row(meds,new Label {Text="食物",AutoSize=true,Padding=new Padding(8,4,0,0)},food));
+        Field("",new Label {AutoSize=true,Text="请将所选食物置顶（黄色星标），放在普通道具首页。"});
         Field("",Row(ActionButton("保存设置",delegate{Preferences.Save("Settings",Values());Log("已保存设置");}),start,stop,elevate));
         Field("运行状态",status); Field("日志",log); Controls.Add(layout);
         try { presets=Preferences.Presets(); ShowValues(Preferences.Load()); }
@@ -71,7 +84,10 @@ internal sealed class App : Form
         elevate.Click+=delegate {
             try {
                 Preferences.Save("Settings",Values());
-                using(var elevated=Process.Start(new ProcessStartInfo(Application.ExecutablePath){Verb="runas",UseShellExecute=true})) { }
+                ReleaseHotkeys();
+                try {
+                    using(var elevated=Process.Start(new ProcessStartInfo(Application.ExecutablePath){Verb="runas",UseShellExecute=true})) { }
+                } catch { BindHotkeys();throw; }
                 Close();
             } catch(System.ComponentModel.Win32Exception err) { Log(err.NativeErrorCode==1223?"已取消管理员授权。":err.Message); }
               catch(Exception err) {Log(err.Message);}
@@ -81,9 +97,40 @@ internal sealed class App : Form
             if(running!=null) {e.Cancel=true;closeAfterStop=true;running.Cancel();}
         };
     }
+    void BindHotkeys() {
+        startKeyRegistered=RegisterHotKey(Handle,(int)Keys.F9,NoRepeat,(uint)Keys.F9);
+        stopKeyRegistered=RegisterHotKey(Handle,(int)Keys.F10,NoRepeat,(uint)Keys.F10);
+        start.Text=startKeyRegistered?"开始采集 (F9)":"开始采集 (F9 不可用)";
+        stop.Text=stopKeyRegistered?"停止 (F10)":"停止 (F10 不可用)";
+    }
+    void ReleaseHotkeys() {
+        if(startKeyRegistered)UnregisterHotKey(Handle,(int)Keys.F9);
+        if(stopKeyRegistered)UnregisterHotKey(Handle,(int)Keys.F10);
+        startKeyRegistered=stopKeyRegistered=false;
+    }
+    protected override void OnHandleCreated(EventArgs e) {
+        base.OnHandleCreated(e);
+        BindHotkeys();
+    }
+    protected override void OnHandleDestroyed(EventArgs e) {
+        ReleaseHotkeys();
+        base.OnHandleDestroyed(e);
+    }
+    protected override void WndProc(ref Message m) {
+        if(m.Msg==HotkeyMessage){
+            if(m.WParam.ToInt32()==(int)Keys.F9 && startKeyRegistered && start.Enabled)start.PerformClick();
+            if(m.WParam.ToInt32()==(int)Keys.F10 && stopKeyRegistered && running!=null)running.Cancel();
+            return;
+        }
+        base.WndProc(ref m);
+    }
     void RefreshPresets(string name) {preset.Items.Clear();preset.Items.AddRange(presets.Keys.OrderBy(n=>n).ToArray());preset.Text=name;}
     static void SetNumber(NumericUpDown field,int value) {field.Value=Math.Max(field.Minimum,Math.Min(field.Maximum,value));}
     void ShowValues(Options o) {
+        if(running==null){
+            food.SelectedIndex=food.Items.IndexOf(o.food_name);
+            meds.Checked=o.auto_noodles;
+        }
         target.Text=o.collectible_name;key.Value=o.collect_key;first.Text=o.goods_name_1;second.Text=o.goods_name_2;
         SetNumber(interval,o.collect_interval_seconds);SetNumber(timeout,o.collect_confirm_timeout_seconds);SetNumber(minutes,o.stop_after_minutes);
         SetNumber(limit1,o.goods1_threshold);SetNumber(limit2,o.goods2_threshold);
@@ -91,7 +138,8 @@ internal sealed class App : Form
     Options Values() {
         var o=new Options {collectible_name=target.Text.Trim(),collect_key=key.Value,collect_interval_seconds=(int)interval.Value,
             collect_confirm_timeout_seconds=(int)timeout.Value,goods_name_1=first.Text.Trim(),goods_name_2=second.Text.Trim(),
-            stop_after_minutes=(int)minutes.Value,goods1_threshold=(int)limit1.Value,goods2_threshold=(int)limit2.Value};
+            stop_after_minutes=(int)minutes.Value,goods1_threshold=(int)limit1.Value,goods2_threshold=(int)limit2.Value,
+            auto_noodles=meds.Checked,food_name=(string)food.SelectedItem};
         o.Validate();return o;
     }
     void Log(string text) {
@@ -102,7 +150,7 @@ internal sealed class App : Form
     async Task<double> Collect(IntPtr hwnd,OcrEngine engine,Options o,Binding binding,PickupReader reader,RunTotals totals,Stopwatch run,CancellationToken t)
     {
         string name=PickupReader.Normalize(o.collectible_name);
-        var observations=new PickupWindow(await Game.LeftReport(hwnd,engine,reader,t));
+        var observations=new PickupWindow(await Game.LeftReport(hwnd,engine,reader,t,true));
         await Game.Tap(hwnd,binding,t);
         Log("Windows 已发送 "+binding.Label+"（按下、松开），等待“"+o.collectible_name+"”弹条");
         double firstConfirmation=-1, deadline=run.Elapsed.TotalSeconds+o.collect_confirm_timeout_seconds;
@@ -138,9 +186,11 @@ internal sealed class App : Form
         var watch=Stopwatch.StartNew();
         using(var timer=new System.Windows.Forms.Timer {Interval=500})
         using(var cancel=new CancellationTokenSource()) {
-            running=cancel; start.Enabled=false; stop.Enabled=true; key.Enabled=false;
+            running=cancel; start.Enabled=false; stop.Enabled=true; key.Enabled=false;meds.Enabled=false;food.Enabled=false;
             try {
                 var o=Values(); var binding=Binding.Parse(o.collect_key);
+                if(binding.Vk==(int)Keys.F9 || binding.Vk==(int)Keys.F10)
+                    throw new ArgumentException("F9 和 F10 用于开始和停止，请在采集按键框绑定其他键。");
                 var reader=new PickupReader(o.collectible_name,o.goods_name_1,o.goods_name_2);
                 elevate.Visible=false;
                 var processes=Process.GetProcessesByName("yysls");
@@ -154,6 +204,8 @@ internal sealed class App : Form
                 };
                 timer.Start();Log("任务已启动，请切到游戏窗口。");
                 double nextCollect=0,nextMed=0; string lastWindow=null;
+                var checkFood=o.auto_noodles?foods[o.food_name]():null;
+                if(checkFood!=null)Log("已开启自动食用，所选食物："+o.food_name+"。首次采集前检查增益。");
                 while(true) {
                     token.ThrowIfCancellationRequested(); string detail; var hwnd=Game.Foreground(out detail);
                     if(hwnd==IntPtr.Zero) {
@@ -168,17 +220,16 @@ internal sealed class App : Form
                     lastWindow=detail;
                     phase="游戏在前台，距离下轮采集 "+Math.Max(0,(int)Math.Ceiling(nextCollect-watch.Elapsed.TotalSeconds))+" 秒";
                     try {
+                        if(checkFood!=null && watch.Elapsed.TotalSeconds>=nextMed){
+                            phase="正在检查食物增益："+o.food_name;
+                            await checkFood(hwnd,token,Log,nextCollect==0?(double?)null:nextCollect-watch.Elapsed.TotalSeconds);
+                            nextMed=watch.Elapsed.TotalSeconds+3;
+                        }
                         if(watch.Elapsed.TotalSeconds>=nextCollect) {
                             phase="游戏在前台，正在识别左侧获取提示";
                             Log("开始本轮采集，先读取左侧提示");
                             nextCollect=await Collect(hwnd,engine,o,binding,reader,totals,watch,token);
                             if(totals.LimitReached(o)) {Log("达到物品数量上限");break;}
-                        }
-                        if(totals.Confirmed>0 && meds.Checked && watch.Elapsed.TotalSeconds>=nextMed) {
-                            phase="游戏在前台，正在服药";
-                            try { await Medicine.Use(hwnd,engine,drug.SelectedIndex,token); }
-                            catch(InvalidOperationException e) {Log("服药已关闭："+e.Message);meds.Checked=false;}
-                            nextMed=watch.Elapsed.TotalSeconds+600;
                         }
                     } catch(FocusChanged) {Log("游戏已切出，暂停操作");nextCollect=Math.Max(nextCollect,watch.Elapsed.TotalSeconds+1);}
                     await Task.Delay(250,token);
@@ -187,7 +238,7 @@ internal sealed class App : Form
               catch(Exception e) {Log(e.Message);}
             finally {
                 timer.Stop();running=null;
-                if(!IsDisposed) {start.Enabled=true;stop.Enabled=false;key.Enabled=true;status.Text="已停止\n"+totals.Summary();}
+                if(!IsDisposed) {start.Enabled=true;stop.Enabled=false;key.Enabled=true;meds.Enabled=true;food.Enabled=true;status.Text="已停止\n"+totals.Summary();}
                 if(closeAfterStop && !IsDisposed) BeginInvoke(new Action(Close));
             }
         }

@@ -7,6 +7,9 @@ using Microsoft.Win32;
 
 internal class Options
 {
+    internal const string DefaultFood="炒鸡面";
+    public string food_name {get;set;}
+    public bool auto_noodles {get;set;}
     public string collectible_name {get;set;}
     public string collect_key {get;set;}
     public int collect_interval_seconds {get;set;}
@@ -16,9 +19,10 @@ internal class Options
     public int stop_after_minutes {get;set;}
     public int goods1_threshold {get;set;}
     public int goods2_threshold {get;set;}
-    public Options() { collectible_name="苍耳";collect_key="1";collect_interval_seconds=280;collect_confirm_timeout_seconds=5;goods_name_1="";goods_name_2=""; }
+    public Options() { food_name=DefaultFood;collectible_name="苍耳";collect_key="1";collect_interval_seconds=280;collect_confirm_timeout_seconds=5;goods_name_1="";goods_name_2=""; }
     public void Validate()
     {
+        if(auto_noodles && String.IsNullOrEmpty(food_name))throw new ArgumentException("请在食物下拉框中选择要自动食用的食物。");
         if(String.IsNullOrWhiteSpace(collectible_name)) throw new ArgumentException("请填写采集物名称。");
         Binding.Parse(collect_key);
         if(collect_interval_seconds<1 || collect_confirm_timeout_seconds<1 || stop_after_minutes<0 || goods1_threshold<0 || goods2_threshold<0)
@@ -53,7 +57,7 @@ internal static class Preferences
             if(field==null) continue;
             string value=line.Substring(index+1).Trim(); int number;
             if(field.PropertyType==typeof(string)) field.SetValue(options,value,null);
-            else if(Int32.TryParse(value,out number)) field.SetValue(options,number,null);
+            else if(field.PropertyType==typeof(int) && Int32.TryParse(value,out number)) field.SetValue(options,number,null);
         }
         return options;
     }
